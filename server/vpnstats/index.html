@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Happie VPN Stats</title>
+<style>
+:root{--page:#FAF7F2;--card:#fff;--line:#EBE5DC;--ink:#1d1424;--muted:#6B5F75;--purple:#3D244C;--accent:#6B3F86;--lav:#EDE4F5;--track:#F1ECE4;--down:#6B3F86;--up:#C9A9E0;--srv:#B9AFA3;--ok:#2E7D4F;--okbg:#E3F2E8;--bad:#C62828;--badbg:#FCEBEA;--warn:#8A5A00;--warnbg:#FFF1D6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:22px;margin:0;color:var(--purple)}
+.upd{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.dot.stale{background:var(--bad)}
+.dot.paused{background:#B9AFA3}
+.grid{display:grid;gap:12px}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.card h2{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.big{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.sub{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.arrow{font-weight:600}.arrow.d{color:var(--down)}.arrow.u{color:#9466B8}
+section{margin-top:18px}
+section>h3{font-size:15px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+.tablewrap{overflow-x:auto}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:8px}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.off{background:var(--track);color:var(--muted)}
+.bar{height:8px;background:var(--track);border-radius:4px;overflow:hidden;margin:4px 0 2px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:4px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+svg{display:block;width:100%;height:auto}
+svg text{font:10.5px system-ui,sans-serif;fill:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--purple);color:#fff;font-size:12px;padding:6px 8px;border-radius:8px;display:none;z-index:9;white-space:nowrap}
+.note{font-size:12.5px;color:var(--muted)}
+.list{margin:0;padding:0;list-style:none}
+.list li{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:13px}
+.list li:last-child{border-bottom:0}
+.err{background:var(--badbg);color:var(--bad);padding:10px 14px;border-radius:12px;margin-bottom:12px;display:none}
+footer{margin-top:22px;font-size:12px;color:var(--muted)}
+.refresh{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:var(--purple);color:#fff;border:0;border-radius:18px;padding:7px 14px;font:600 13px system-ui,sans-serif;cursor:pointer}
+.refresh:hover{background:#54366A}.refresh:disabled{opacity:.7;cursor:default}
+.refresh svg{width:15px;height:15px}
+.refresh.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style></head><body>
+<div class="wrap">
+<header><h1>Happie VPN</h1><span class="upd"><span class="dot" id="dot"></span><span id="upd">Loading…</span></span>
+<button class="refresh" id="refresh" type="button" aria-label="Refresh now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span id="refresh-t">Refresh</span></button></header>
+<div class="err" id="err"></div>
+
+<div class="grid tiles">
+ <div class="card"><h2>Today</h2><div class="big" id="t-today">–</div><div class="sub" id="t-today-s"></div></div>
+ <div class="card"><h2>This month</h2><div class="big" id="t-month">–</div><div class="sub" id="t-month-s"></div></div>
+ <div class="card"><h2>All time</h2><div class="big" id="t-all">–</div><div class="sub" id="t-all-s"></div></div>
+ <div class="card"><h2>Speed now</h2><div class="big" id="t-live">–</div><div class="sub" id="t-live-s"></div></div>
+ <div class="card"><h2>Online</h2><div class="big" id="t-online">–</div><div class="sub" id="t-online-s"></div></div>
+</div>
+
+<section><h3>Per connection</h3>
+<div class="card tablewrap"><table><thead><tr><th>Connection</th><th>Today ↓</th><th>Today ↑</th><th>This month ↓</th><th>This month ↑</th><th>All time</th></tr></thead><tbody id="per"></tbody></table></div>
+</section>
+
+<section><h3>Last 30 days</h3>
+<div class="card"><div class="legend"><span style="--c:var(--down)">Download</span><span style="--c:var(--up)">Upload</span><span style="--c:var(--srv)">Whole server out (incl. Happie app)</span></div><div id="days"></div></div>
+</section>
+
+<section><h3>Last 24 hours</h3>
+<div class="card"><div class="legend"><span style="--c:var(--down)">Download</span><span style="--c:var(--up)">Upload</span></div><div id="hours"></div></div>
+</section>
+
+<section class="grid two">
+ <div class="card"><h2>Server</h2>
+  <div class="row"><b>CPU</b><span class="sub" id="cpu-s"></span></div><div class="bar"><i id="cpu"></i></div>
+  <div class="row" style="margin-top:8px"><b>Memory</b><span class="sub" id="mem-s"></span></div><div class="bar"><i id="mem"></i></div>
+  <div class="row" style="margin-top:8px"><b>Disk</b><span class="sub" id="disk-s"></span></div><div class="bar"><i id="disk"></i></div>
+  <div class="row" style="margin-top:8px"><b>Server traffic this month</b><span class="sub" id="ct-s"></span></div><div class="bar"><i id="ct"></i></div>
+  <div class="note" id="ct-n"></div>
+  <div class="row" style="margin-top:8px"><span class="sub">Server up</span><span class="sub" id="up"></span></div>
+ </div>
+ <div class="card"><h2>Health</h2>
+  <ul class="list" id="svc"></ul>
+  <ul class="list" style="margin-top:6px">
+   <li><span>Brutal download speed (last connect)</span><b id="brutal">–</b></li>
+   <li><span>Connects / disconnects, last 24 h</span><b id="cd">–</b></li>
+   <li><span>Dropped UDP packets, last 24 h</span><b id="drops">–</b></li>
+  </ul>
+ </div>
+</section>
+
+<section class="grid two">
+ <div class="card"><h2>Recent Hysteria2 connects</h2><ul class="list" id="recent"></ul></div>
+ <div class="card"><h2>Who pays for the data</h2>
+  <p class="note" style="margin:0 0 6px"><b>Server:</b> most VPS plans include a monthly traffic allowance in the fixed price (no charge per GB). Check your provider's limit and set TRAFFIC_ALLOWANCE_TB in this page. The VPN shares this bandwidth with the Happie app.</p>
+  <p class="note" style="margin:0"><b>Your devices:</b> your own mobile or home plan counts everything the device sends and receives, VPN or not, plus a few percent for encryption and Brutal re-sends.</p>
+ </div>
+</section>
+
+<footer id="foot">Only data amounts are counted. Websites you visit are never recorded.</footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const $ = id => document.getElementById(id);
+const TRAFFIC_ALLOWANCE_TB = 32;  // your provider's monthly outgoing allowance
+const COLORS = {"Hysteria2":"#6B3F86","Hysteria2 (IPv6)":"#3D244C","WireGuard phone":"#9466B8","WireGuard laptop":"#C9A9E0"};
+function fmtB(b){ if(b==null) return "–"; const u=["B","KB","MB","GB","TB"]; let i=0; while(b>=1000&&i<u.length-1){b/=1000;i++;} return (b>=100||i==0?b.toFixed(0):b.toFixed(1))+" "+u[i]; }
+function fmtBps(b){ if(b==null) return "–"; if(b<1e6) return (b/1e3).toFixed(0)+" kbit/s"; return (b/1e6).toFixed(b<1e7?1:0)+" Mbit/s"; }
+function fmtDur(s){ const d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60); return d? d+"d "+h+"h" : h? h+"h "+m+"m" : m+"m"; }
+function dayKey(t){ const d=new Date(t*1000); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+const sum = (o, names) => names.reduce((a,n)=>{ const v=o[n]||[0,0]; return [a[0]+v[0],a[1]+v[1]]; },[0,0]);
+
+function bars(el, items, opt){
+  // items: [{label, down, up, srv, title}]
+  const W=Math.max(320, el.clientWidth||600), H=170, pl=46, pb=22, pt=8;
+  const max=Math.max(1,...items.map(i=>Math.max(i.down+i.up, i.srv||0)));
+  const step=(W-pl-4)/items.length, bw=Math.max(2, step*0.62);
+  const nice=niceMax(max); let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opt.aria}">`;
+  for(let g=0; g<=4; g++){ const y=pt+(H-pt-pb)*(1-g/4); s+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#EBE5DC"/><text x="${pl-6}" y="${y+3.5}" text-anchor="end">${fmtB(nice*g/4)}</text>`; }
+  items.forEach((it,i)=>{
+    const x=pl+i*step+(step-bw)/2, sc=v=>(H-pt-pb)*v/nice;
+    const hd=sc(it.down), hu=sc(it.up), base=H-pb;
+    if(it.srv!=null){ const hs=sc(it.srv); s+=`<rect x="${x-1}" y="${base-hs}" width="${bw+2}" height="${hs}" fill="#B9AFA3" opacity=".35" rx="2"/>`; }
+    s+=`<rect x="${x}" y="${base-hd}" width="${bw}" height="${hd}" fill="#6B3F86" rx="1.5"/>`;
+    s+=`<rect x="${x}" y="${base-hd-hu}" width="${bw}" height="${hu}" fill="#C9A9E0" rx="1.5"/>`;
+    s+=`<rect x="${pl+i*step}" y="${pt}" width="${step}" height="${H-pt-pb}" fill="transparent" data-t="${it.title}"/>`;
+    if(it.label) s+=`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle">${it.label}</text>`;
+  });
+  el.innerHTML=s+"</svg>";
+  el.querySelectorAll("[data-t]").forEach(r=>{ r.onmousemove=e=>{const t=$("tip"); t.innerHTML=r.dataset.t; t.style.display="block"; t.style.left=Math.min(e.clientX+12, innerWidth-t.offsetWidth-8)+"px"; t.style.top=(e.clientY+12)+"px";}; r.onmouseleave=()=>$("tip").style.display="none"; });
+}
+function niceMax(v){ const p=Math.pow(10,Math.floor(Math.log10(v))); for(const m of [1,2,2.5,5,10]) if(m*p>=v) return m*p; return 10*p; }
+
+function render(d){
+  const now=d.generated, hours=d.hours, names=Object.keys(d.total).filter(n=>!n.startsWith("_")).sort();
+  const today=dayKey(Date.now()/1000), month=today.slice(0,7);
+  const per={}; names.forEach(n=>per[n]={td:[0,0],mo:[0,0]});
+  const byDay={}, byHour={};
+  for(const [h,b] of Object.entries(hours)){
+    const t=+h, dk=dayKey(t);
+    const v=sum(b,names); byDay[dk]=byDay[dk]||{down:0,up:0,srv:0}; byDay[dk].down+=v[0]; byDay[dk].up+=v[1]; byDay[dk].srv+=(b._server||[0,0])[1];
+    byHour[t]={down:v[0],up:v[1]};
+    names.forEach(n=>{ const x=b[n]||[0,0]; if(dk==today){per[n].td[0]+=x[0];per[n].td[1]+=x[1];} if(dk.slice(0,7)==month){per[n].mo[0]+=x[0];per[n].mo[1]+=x[1];} });
+  }
+  const T=names.reduce((a,n)=>({td:[a.td[0]+per[n].td[0],a.td[1]+per[n].td[1]],mo:[a.mo[0]+per[n].mo[0],a.mo[1]+per[n].mo[1]]}),{td:[0,0],mo:[0,0]});
+  const all=sum(d.total,names);
+  $("t-today").textContent=fmtB(T.td[0]+T.td[1]); $("t-today-s").innerHTML=`<span class="arrow d">↓</span> ${fmtB(T.td[0])} &nbsp; <span class="arrow u">↑</span> ${fmtB(T.td[1])}`;
+  $("t-month").textContent=fmtB(T.mo[0]+T.mo[1]); $("t-month-s").innerHTML=`<span class="arrow d">↓</span> ${fmtB(T.mo[0])} &nbsp; <span class="arrow u">↑</span> ${fmtB(T.mo[1])}`;
+  $("t-all").textContent=fmtB(all[0]+all[1]); $("t-all-s").textContent="since "+new Date(d.since*1000).toLocaleDateString();
+  $("t-live").textContent=fmtBps(d.live.vpn_down_bps); $("t-live-s").innerHTML=`download · <span class="arrow u">↑</span> ${fmtBps(d.live.vpn_up_bps)} upload<br>VPN average, last few seconds`;
+  const on=d.online.Hysteria2+d.online.WireGuard; $("t-online").textContent=on+(on==1?" device":" devices");
+  $("t-online-s").textContent=`Hysteria2 ${d.online.Hysteria2} · WireGuard ${d.online.WireGuard}`;
+
+  $("per").innerHTML=names.map(n=>`<tr><td><span class="chip" style="background:${COLORS[n]||"#999"};color:#fff">●</span> ${n}</td><td>${fmtB(per[n].td[0])}</td><td>${fmtB(per[n].td[1])}</td><td>${fmtB(per[n].mo[0])}</td><td>${fmtB(per[n].mo[1])}</td><td>${fmtB(d.total[n][0]+d.total[n][1])}</td></tr>`).join("")
+    + `<tr><td><b>Total</b></td><td><b>${fmtB(T.td[0])}</b></td><td><b>${fmtB(T.td[1])}</b></td><td><b>${fmtB(T.mo[0])}</b></td><td><b>${fmtB(T.mo[1])}</b></td><td><b>${fmtB(all[0]+all[1])}</b></td></tr>`;
+
+  const days=[]; for(let i=29;i>=0;i--){ const t=Date.now()/1000-i*86400, k=dayKey(t), v=byDay[k]||{down:0,up:0,srv:0}; const dt=new Date(t*1000);
+    days.push({label: (i%5==0)? (dt.getMonth()+1)+"/"+dt.getDate() : "", down:v.down, up:v.up, srv:v.srv, title:`<b>${dt.toLocaleDateString()}</b><br>↓ ${fmtB(v.down)} · ↑ ${fmtB(v.up)}<br>Server out ${fmtB(v.srv)}`}); }
+  bars($("days"), days, {aria:"VPN data per day, last 30 days"});
+  const hrs=[]; const h0=Math.floor(now/3600)*3600; for(let i=23;i>=0;i--){ const t=h0-i*3600, v=byHour[t]||{down:0,up:0}, dt=new Date(t*1000);
+    hrs.push({label: (i%4==0)? String(dt.getHours()).padStart(2,"0")+":00":"", down:v.down, up:v.up, title:`<b>${dt.toLocaleString([], {weekday:"short",hour:"2-digit",minute:"2-digit"})}</b><br>↓ ${fmtB(v.down)} · ↑ ${fmtB(v.up)}`}); }
+  bars($("hours"), hrs, {aria:"VPN data per hour, last 24 hours"});
+
+  const s=d.server;
+  if(s.cpu_pct!=null){ $("cpu").style.width=s.cpu_pct+"%"; $("cpu-s").textContent=`${s.cpu_pct}% of ${s.cores} cores · load ${s.load[0].toFixed(2)}`; }
+  $("mem").style.width=(100*s.mem_used/s.mem_total).toFixed(0)+"%"; $("mem-s").textContent=`${fmtB(s.mem_used)} of ${fmtB(s.mem_total)}`;
+  $("disk").style.width=(100*s.disk_used/s.disk_total).toFixed(0)+"%"; $("disk-s").textContent=`${fmtB(s.disk_used)} of ${fmtB(s.disk_total)}`;
+  const cm=d.contabo_month; if(cm){ const pct=100*cm.out/(TRAFFIC_ALLOWANCE_TB*1e12); $("ct").style.width=Math.max(0.5,pct).toFixed(2)+"%"; $("ct-s").textContent=`out ${fmtB(cm.out)} · in ${fmtB(cm.in)}`; $("ct-n").textContent=`${pct<0.01?"<0.01":pct.toFixed(2)}% of the ${TRAFFIC_ALLOWANCE_TB} TB monthly allowance (counted from when the counter was installed).`; }
+  else { $("ct-s").textContent="starting…"; $("ct-n").textContent="The monthly counter shows its first numbers a few minutes after install."; }
+  $("up").textContent=fmtDur(s.uptime);
+
+  $("svc").innerHTML=Object.entries(d.services).map(([n,v])=>`<li><span>${n}</span><span><span class="chip ${v.state=="active"?"ok":"bad"}">${v.state=="active"?"Running":v.state}</span> ${v.since?'<span class="sub">for '+fmtDur(now-v.since)+'</span>':""}</span></li>`).join("");
+  $("brutal").textContent=d.brutal? (d.brutal/1e6).toFixed(0)+" Mbit/s" : d.connects.length? "off (app sends no speed)" : "–";
+  $("cd").textContent=d.connects_24h+" / "+d.disconnects_24h;
+  let drops=0; for(const [h,b] of Object.entries(hours)) if(now-h<86400) drops+=(b._drops||0); $("drops").innerHTML=`${drops} <span class="chip ${drops>500?"warn":"ok"}">${drops>500?"high":"fine"}</span>`;
+  $("recent").innerHTML=d.connects.slice().reverse().map(([t,tx])=>`<li><span>${new Date(t*1000).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</span><span>${tx? "Brutal "+(tx*8/1e6).toFixed(0)+" Mbit/s" : "normal mode"}</span></li>`).join("") || '<li><span class="sub">No connects in the last 24 h</span></li>';
+  $("foot").textContent=`Counting since ${new Date(d.since*1000).toLocaleString()}. Only data amounts are counted; websites you visit are never recorded. Times are shown in this device's time zone.`;
+
+  showAge();
+}
+
+// Data: stats.json = full history (saved once a minute); live.json = latest measurement
+// (every second while a device is online). The page merges the two.
+let full=null, live=null, fullAt=0, timer=null, busy=false;
+const onlineCount = () => live ? live.online.Hysteria2 + live.online.WireGuard : 0;
+
+function showAge(){
+  if(!live) return;
+  const age=Math.max(0, Math.round(Date.now()/1000-live.generated)), dot=$("dot");
+  const paused = onlineCount()==0;
+  dot.classList.toggle("paused", paused); dot.classList.toggle("stale", !paused && age>10);
+  $("upd").textContent = paused ? `No device connected · auto refresh paused · updated ${age<60? age+"s" : fmtDur(age)} ago`
+    : age>10 ? `Data is ${age}s old: the collector may have stopped`
+    : `Live · updating every 1 s · updated ${age}s ago`;
+}
+async function getJSON(name){
+  const r=await fetch(name,{cache:"no-store"});
+  if(!r.ok) throw new Error(r.status==503?"No data yet: the first numbers appear within a few seconds.":"HTTP "+r.status);
+  return r.json();
+}
+async function update(withFull){
+  if(busy) return; busy=true;
+  try{
+    if(withFull || !full || Date.now()-fullAt>60000){ full=await getJSON("stats.json"); fullAt=Date.now(); }
+    live=await getJSON("live.json");
+    $("err").style.display="none";
+    render(Object.assign({}, live, {hours: Object.assign({}, full.hours, live.hour)}));
+    return true;
+  } catch(e){ $("err").textContent="Could not load the numbers: "+e.message; $("err").style.display="block"; return false; }
+  finally{ busy=false; }
+}
+function schedule(){
+  clearTimeout(timer);
+  if(onlineCount()>0) timer=setTimeout(async()=>{ await update(false); schedule(); }, 1000);
+  showAge();
+}
+$("refresh").onclick=async()=>{
+  const b=$("refresh"); b.disabled=true; b.classList.add("spin"); $("refresh-t").textContent="Refreshing…";
+  const ok=await update(true); b.classList.remove("spin"); $("refresh-t").textContent= ok? "Updated" : "Failed";
+  schedule();
+  setTimeout(()=>{ $("refresh-t").textContent="Refresh"; b.disabled=false; }, 1000);
+};
+update(true).then(schedule); setInterval(showAge, 1000);
+addEventListener("resize", ()=>{ if(live&&full) render(Object.assign({}, live, {hours: Object.assign({}, full.hours, live.hour)})); });
+</script>
+</body></html>

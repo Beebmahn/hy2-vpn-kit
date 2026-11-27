@@ -1,0 +1,12 @@
+# /etc/netplan/60-vpn-ipv6.yaml - example. install.sh --ipv6 writes the real one.
+# Extra IPv6 address used only by the VPN (backup if the IPv4 address gets blocked).
+# Merged with the provider's netplan file at boot; never applied with "netplan apply"
+# by the installer (the address is added live with "ip -6 addr add" instead).
+network:
+  version: 2
+  ethernets:
+    eth0:
+      match:
+        macaddress: "00:00:00:00:00:00"   # your server's network card
+      addresses:
+      - "2001:db8:1234:5678:aaaa:bbbb:cccc:dddd/64"   # random address inside your /64

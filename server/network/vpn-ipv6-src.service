@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep the server's own outgoing IPv6 on its main address (the VPN IPv6 address is for the VPN only)
+After=network-online.target systemd-networkd.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# install.sh fills in the interface, the IPv6 gateway and the server's main IPv6 address.
+ExecStart=/bin/sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do ip -6 route change default via __GW6__ dev __WAN__ onlink metric 1024 src __MAIN6__ && exit 0; sleep 3; done; exit 1"
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+[Unit]
+Description=Hysteria2 server, IPv6 backup address only (Happie VPN)
+After=network-online.target vpn-ipv6-src.service
+Wants=network-online.target
+
+[Service]
+User=hysteria
+Group=hysteria
+ExecStartPre=+/usr/local/sbin/hysteria-v6-config
+ExecStartPre=+/usr/local/sbin/hysteria-hop6 start
+ExecStart=/usr/local/bin/hysteria server -c /etc/hysteria/config-v6.yaml
+ExecStopPost=+/usr/local/sbin/hysteria-hop6 stop
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

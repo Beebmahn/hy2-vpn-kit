@@ -1,0 +1,13 @@
+#!/bin/sh
+# IPv4 port hopping for Hysteria2: UDP sent to any port in HOP_FROM..HOP_TO is redirected
+# to the Hysteria2 port. Clients keep switching ports, which makes per-port throttling harder.
+# Settings come from /etc/vpnstats/env (written by install.sh).
+#   hysteria-hop4 start | stop
+WAN=eth0; PORT=8443; HOP_FROM=20000; HOP_TO=50000
+[ -r /etc/vpnstats/env ] && . /etc/vpnstats/env
+RULE="PREROUTING -i $WAN -p udp --dport $HOP_FROM:$HOP_TO -j REDIRECT --to-ports $PORT"
+case "$1" in
+  start) iptables -t nat -C $RULE 2>/dev/null || iptables -t nat -A $RULE ;;
+  stop)  iptables -t nat -D $RULE 2>/dev/null || true ;;
+  *) echo "usage: $0 start|stop"; exit 2 ;;
+esac

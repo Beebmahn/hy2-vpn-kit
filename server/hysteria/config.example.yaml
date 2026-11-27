@@ -1,0 +1,22 @@
+# /etc/hysteria/config.yaml - example. install.sh writes the real one with random passwords.
+# Port hopping (UDP 20000-50000 -> this port) is done by the firewall, see sbin/hysteria-hop4.
+listen: 0.0.0.0:8443
+
+tls:
+  cert: /etc/hysteria/server.crt   # self-signed; clients pin its SHA-256 fingerprint
+  key: /etc/hysteria/server.key
+
+auth:
+  type: password
+  password: CHANGE_ME_RANDOM_32_HEX
+
+# Salamander scrambles every packet so the traffic looks like random noise, not QUIC.
+obfs:
+  type: salamander
+  salamander:
+    password: CHANGE_ME_RANDOM_32_HEX
+
+# Traffic counter for the stats page; only reachable on the server itself.
+trafficStats:
+  listen: 127.0.0.1:25413
+  secret: CHANGE_ME_RANDOM_32_HEX

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Builds /etc/hysteria/config-v6.yaml from config.yaml for the IPv6-only Hysteria2
+# (hysteria-server-v6): same passwords and settings, but bound to the VPN IPv6 address
+# from /etc/vpnstats/vpn-ipv6 (so replies leave from that address) and with its own
+# traffic counter on 127.0.0.1:25414.
+set -e
+PORT=8443
+[ -r /etc/vpnstats/env ] && . /etc/vpnstats/env
+A=$(cat /etc/vpnstats/vpn-ipv6)
+sed -e "s|^listen: .*|listen: \"[$A]:$PORT\"|" -e "s|listen: 127.0.0.1:25413|listen: 127.0.0.1:25414|" \
+    /etc/hysteria/config.yaml > /etc/hysteria/config-v6.yaml.tmp
+chown root:hysteria /etc/hysteria/config-v6.yaml.tmp
+chmod 640 /etc/hysteria/config-v6.yaml.tmp
+mv /etc/hysteria/config-v6.yaml.tmp /etc/hysteria/config-v6.yaml

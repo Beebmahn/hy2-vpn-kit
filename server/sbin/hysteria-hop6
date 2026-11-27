@@ -1,0 +1,22 @@
+#!/bin/sh
+# IPv6 port hopping for the IPv6 backup instance: UDP sent to the VPN IPv6 address on any
+# port in HOP_FROM..HOP_TO is forwarded (DNAT) to that same address on the Hysteria2 port.
+# A plain REDIRECT would land on the server's first IPv6 address and the replies would leave
+# from the wrong address, so the client would ignore them.
+# The address is read from /etc/vpnstats/vpn-ipv6; changing it only needs that file updated
+# and "systemctl restart hysteria-server-v6".
+#   hysteria-hop6 start | stop
+WAN=eth0; PORT=8443; HOP_FROM=20000; HOP_TO=50000
+[ -r /etc/vpnstats/env ] && . /etc/vpnstats/env
+CHAIN=HY_HOP6
+case "$1" in
+  start)
+    A=$(cat /etc/vpnstats/vpn-ipv6) || exit 1
+    ip6tables -t nat -N $CHAIN 2>/dev/null || true
+    ip6tables -t nat -F $CHAIN
+    ip6tables -t nat -A $CHAIN -i "$WAN" -d "$A" -p udp --dport "$HOP_FROM:$HOP_TO" -j DNAT --to-destination "[$A]:$PORT"
+    ip6tables -t nat -C PREROUTING -j $CHAIN 2>/dev/null || ip6tables -t nat -I PREROUTING 1 -j $CHAIN ;;
+  stop)
+    ip6tables -t nat -F $CHAIN 2>/dev/null || true ;;
+  *) echo "usage: $0 start|stop"; exit 2 ;;
+esac

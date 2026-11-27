@@ -1,0 +1,27 @@
+# Never commit anything that contains passwords, keys or your addresses.
+# Real client/server configs (only *.example.* files belong in the repo)
+config.yaml
+config-ipv6.yaml
+config-v6.yaml
+settings.json
+*.conf
+!server/network/99-hysteria.conf
+!server/network/99-wireguard.conf
+!server/wireguard/wg0.example.conf
+# Links and QR codes
+*link*.txt
+*qr*.png
+# Keys and certificates
+*.key
+*.crt
+*.pem
+# Downloaded programs (setup.ps1 / install.sh fetch and verify them)
+hysteria.exe
+hysteria-linux-*
+wintun.dll
+*.zip
+# Logs, backups, scratch
+*.log
+*.before-*
+proxy-backup.json
+dist/
