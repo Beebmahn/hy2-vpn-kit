@@ -29,6 +29,7 @@ through the laptop's **Wi-Fi hotspot**.
 - [Troubleshooting](#troubleshooting)
 - [Security](#security)
 - [What is where](#what-is-where)
+- [Contact](#contact)
 
 ---
 
@@ -300,6 +301,18 @@ Signs: Hysteria2 *and* WireGuard stop at the same time while the server works fr
 
 Uninstall (server): `systemctl disable --now hysteria-server hysteria-server-v6 vpn-ipv6-src wg-quick@wg0 vpnstats-collect vpnstats-web`,
 then delete the paths above. Windows: click Disconnect, delete the folder and the desktop icons.
+
+## Contact
+
+| For | Where |
+|---|---|
+| Questions, help, tips | [Discussions](../../discussions) |
+| Bugs (something doesn't work) | [Issues](../../issues) — say which OS, which command, and paste the error |
+| Private matters, e.g. reporting a security problem | email `braunbrandt06 [at] gmail [dot] com` |
+
+> 🔒 Never post or send your `hysteria2://` links, QR codes, `config.yaml`, WireGuard profiles or
+> server passwords — not in issues, not by email. They are the keys to your server. Replace them with
+> `***` before pasting logs.
 
 ## Credits
 
