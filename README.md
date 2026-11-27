@@ -119,7 +119,9 @@ WireGuard: `vpn-qr wireguard`, scanned in the official WireGuard app.
    cd $HOME\Documents\hy2-vpn-kit
    powershell -ExecutionPolicy Bypass -File setup.ps1 -Link (Get-Content hysteria2-link.txt) -Ipv6Link (Get-Content hysteria2-ipv6-link.txt)
    ```
-   Add `-SshHost root@YOUR_SERVER_IP` if you installed the stats page and log in to the server with an SSH key.
+   Add `-SshHost root@YOUR_SERVER_IP` if you log in to the server with an SSH key — that adds the
+   *Stats* and *New IPv6* icons. Add `-SshHostV6 root@YOUR_SERVER_MAIN_IPV6` too, so *New IPv6*
+   still reaches the server if the IPv4 address is blocked.
 4. Use the new desktop icons.
 
 `setup.ps1` downloads Hysteria2 and the Wintun driver (both **checksum-verified**), writes
@@ -164,6 +166,8 @@ Every profile is a QR code (and a text link). Three ways to get it onto a phone:
 | **VPN - Disconnect** | Moves the hotspot back to normal Wi-Fi, then stops the VPN. |
 | **VPN - Connect (IPv6 backup)** | Same as Connect, through the IPv6 backup address. |
 | **VPN - Stats** | Opens the stats page through an SSH tunnel. |
+| **VPN - Brutal speed** | Asks for a number, saves it as the Brutal download speed in both configs, and reconnects whichever profile is connected. |
+| **VPN - New IPv6** | Gives the IPv6 backup a fresh address when it's blocked (see [If your IP gets blocked](#if-your-ip-gets-blocked)). |
 
 What to expect:
 - The VPN does **not** start by itself after a reboot — click Connect.
@@ -221,7 +225,8 @@ never end up with no internet at all.
 
 ## Tuning Brutal speed
 
-- **Windows:** edit `bandwidth: down:` in `config.yaml` (and `config-ipv6.yaml`), then Disconnect → Connect.
+- **Windows:** click **VPN - Brutal speed**, type a number, Enter. It updates `config.yaml` and
+  `config-ipv6.yaml` and reconnects for you (or edit `bandwidth: down:` by hand, then Disconnect → Connect).
 - **Phones:** the profile's *Download (Mbps)* field (NekoBox, Shadowrocket). Hiddify ignores it.
 - **New links:** `bash install.sh ... --down 10`, or edit `downmbps=` in the link.
 
@@ -235,15 +240,20 @@ shows `"tx": 1250000` for 10 Mbit/s (0 means the app didn't send a speed).
 Signs: Hysteria2 *and* WireGuard stop at the same time while the server works from outside the country.
 
 1. **Switch to the IPv6 backup profile** (phone) or the *Connect (IPv6 backup)* icon (Windows).
-2. If the IPv6 backup gets blocked too, pick a new address from your /64 on the server:
+2. If the IPv6 backup gets blocked too, give it a **new address** — one click on Windows
+   (**VPN - New IPv6**) or one command on the server:
    ```bash
-   NEW=$(python3 -c "import ipaddress,secrets; n=ipaddress.ip_interface('$(ip -6 addr show scope global | awk '/inet6/{print $2; exit}')').network; print(n[secrets.randbits(64)|1])")
-   ip -6 addr del "$(cat /etc/vpnstats/vpn-ipv6)/64" dev eth0; ip -6 addr add "$NEW/64" dev eth0
-   echo "$NEW" > /etc/vpnstats/vpn-ipv6
-   sed -i "s|- \".*/64\"|- \"$NEW/64\"|" /etc/netplan/60-vpn-ipv6.yaml
-   systemctl restart hysteria-server-v6
+   vpn-new-ipv6
    ```
-   Then make a new IPv6 link (replace the address in your old one) and update the clients.
+   It picks a fresh random address from your IPv6 network, adds it live, saves it for reboots,
+   restarts only the IPv6 instance (IPv4 users keep going), removes the old address and remakes every
+   IPv6 link and QR code (Hysteria2 and WireGuard). If the IPv6 instance doesn't come back up, it puts
+   the old address back. Then rescan `vpn-qr ipv6` on your phones. The Windows icon also updates
+   `config-ipv6.yaml`, downloads the new QR codes, reconnects if you were on the IPv6 backup and opens
+   the new QR code for you.
+   *If your IPv4 is blocked, the icon can't reach the server over SSH on it* — set `sshHostV6` in
+   `settings.json` (or `setup.ps1 -SshHostV6 root@YOUR_SERVER_MAIN_IPV6`) so it logs in over the
+   server's main IPv6 address instead.
 3. Longer term: ask your provider for an extra IPv4 address, or put the VPN on its own small VPS so a
    block never affects anything else you host.
 
@@ -284,6 +294,7 @@ Signs: Hysteria2 *and* WireGuard stop at the same time while the server works fr
 | `/etc/vpnstats/env`, `vpn-ipv6`, `hysteria-secret` | installer settings, IPv6 backup address, stats key |
 | `/usr/local/sbin/hysteria-hop4`, `hysteria-hop6`, `hysteria-v6-config` | port hopping and IPv6 helpers |
 | `/usr/local/sbin/vpn-qr` | shows a client profile as a QR code (`vpn-qr list`) |
+| `/usr/local/sbin/vpn-new-ipv6` | gives the IPv6 backup a fresh address and remakes its links/QR codes |
 | `/etc/systemd/system/hysteria-server*.service`, `vpn-ipv6-src.service`, `vpnstats-*.service` | services |
 | `/etc/netplan/60-vpn-ipv6.yaml` | keeps the IPv6 backup address after reboots |
 | `/etc/wireguard/wg0.conf` | WireGuard |

@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Gives the IPv6 backup a fresh random address from the server's IPv6 network.
+
+Use it when the IPv6 backup address gets blocked. It:
+  1. picks a new random address in the same /64 (or larger) as the server's main IPv6,
+  2. adds it live (no network restart) and saves it for reboots (netplan 60-vpn-ipv6.yaml),
+  3. restarts only the IPv6 Hysteria2 instance (IPv4 users are not affected),
+  4. removes the old address,
+  5. rewrites every client link/profile that used the old address and remakes their QR codes.
+If the IPv6 instance does not come back up, everything is put back to the old address.
+
+  vpn-new-ipv6            do it, print what changed
+  vpn-new-ipv6 --json     same, but print a JSON summary on the last line (used by new-ipv6.ps1)
+Old IPv6 links and QR codes stop working: rescan the new ones (vpn-qr ipv6).
+"""
+import ipaddress
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import time
+
+ADDR_FILE = "/etc/vpnstats/vpn-ipv6"
+NETPLAN = "/etc/netplan/60-vpn-ipv6.yaml"
+CLIENT_DIRS = ("/root/vpn-clients", "/etc/hysteria/clients")
+
+
+def sh(*cmd, check=True):
+    return subprocess.run(cmd, check=check, capture_output=True, text=True).stdout
+
+
+def env():
+    e = {"WAN": "eth0"}
+    try:
+        for line in open("/etc/vpnstats/env"):
+            if "=" in line and not line.startswith("#"):
+                k, v = line.strip().split("=", 1)
+                e[k] = v
+    except OSError:
+        pass
+    return e
+
+
+def forms(addr):
+    """Every way an address can be written in a file: short, full, with brackets."""
+    a = ipaddress.IPv6Address(addr)
+    return {a.compressed, a.exploded}
+
+
+def set_netplan(wan, addr, plen):
+    if not os.path.isdir("/etc/netplan"):
+        return
+    mac = None
+    if os.path.exists(NETPLAN):
+        m = re.search(r'macaddress:\s*"([^"]+)"', open(NETPLAN).read())
+        mac = m.group(1) if m else None
+    if not mac:
+        mac = open(f"/sys/class/net/{wan}/address").read().strip()
+    text = (
+        "# Extra IPv6 address used only by the VPN (backup if the IPv4 address gets blocked).\n"
+        f"# Changed by vpn-new-ipv6 on {time.strftime('%Y-%m-%d %H:%M')}.\n"
+        "network:\n  version: 2\n  ethernets:\n"
+        f"    {wan}:\n      match:\n        macaddress: \"{mac}\"\n"
+        f"      addresses:\n      - \"{addr}/{plen}\"\n"
+    )
+    with open(NETPLAN, "w") as f:
+        f.write(text)
+    os.chmod(NETPLAN, 0o600)
+    sh("netplan", "generate", check=False)
+
+
+def v6_up():
+    for _ in range(15):
+        time.sleep(1)
+        if sh("systemctl", "is-active", "hysteria-server-v6", check=False).strip() == "active":
+            return True
+    return False
+
+
+def main():
+    want_json = "--json" in sys.argv
+    if os.geteuid() != 0:
+        sys.exit("run as root")
+    wan = env()["WAN"]
+    old = ipaddress.IPv6Address(open(ADDR_FILE).read().strip())
+
+    addrs = json.loads(sh("ip", "-j", "-6", "addr", "show", "dev", wan, "scope", "global"))[0]["addr_info"]
+    nets = [ipaddress.IPv6Interface(f"{a['local']}/{a['prefixlen']}") for a in addrs if "local" in a]
+    main_if = next((n for n in nets if n.ip != old and n.network.prefixlen <= 64), None)
+    if not main_if:
+        sys.exit(f"no main IPv6 network (/64 or larger) found on {wan}")
+    net, plen = main_if.network, main_if.network.prefixlen
+    taken = {n.ip for n in nets}
+    while True:
+        new = net[secrets.randbits(net.max_prefixlen - plen) | 1]
+        if new not in taken:
+            break
+
+    print(f"old IPv6 backup address: {old}")
+    print(f"new IPv6 backup address: {new}")
+    sh("ip", "-6", "addr", "add", f"{new}/{plen}", "dev", wan)
+    open(ADDR_FILE, "w").write(f"{new}\n")
+    set_netplan(wan, new, plen)
+    sh("systemctl", "restart", "hysteria-server-v6", check=False)
+    if not v6_up():
+        print("IPv6 Hysteria2 did not start on the new address - putting the old one back", file=sys.stderr)
+        open(ADDR_FILE, "w").write(f"{old}\n")
+        set_netplan(wan, old, plen)
+        sh("systemctl", "restart", "hysteria-server-v6", check=False)
+        sh("ip", "-6", "addr", "del", f"{new}/{plen}", "dev", wan, check=False)
+        sys.exit(1)
+    sh("ip", "-6", "addr", "del", f"{old}/{plen}", "dev", wan, check=False)
+
+    # Rewrite client files that mention the old address, then remake their QR codes.
+    old_forms = forms(old)
+    updated = []
+    for top in CLIENT_DIRS:
+        for root, _, files in os.walk(top):
+            for name in files:
+                path = os.path.join(root, name)
+                if not name.endswith((".txt", ".conf")):
+                    continue
+                text = open(path).read()
+                if not any(f in text for f in old_forms):
+                    continue
+                for f in old_forms:
+                    text = text.replace(f, new.compressed)
+                with open(path, "w") as fh:
+                    fh.write(text)
+                updated.append(path)
+                base = name.rsplit(".", 1)[0]
+                for qr in {base.replace("-link", "") + "-qr.png", base + "-qr.png"}:
+                    q = os.path.join(root, qr)
+                    if os.path.exists(q):
+                        subprocess.run(["qrencode", "-t", "png", "-s", "8", "-m", "2", "-o", q, "-r", path], check=True)
+                        updated.append(q)
+    for p in updated:
+        print(f"updated: {p}")
+    print("Old IPv6 links and QR codes no longer work: rescan the new ones (vpn-qr ipv6).")
+    if want_json:
+        print(json.dumps({"old": str(old), "new": str(new), "prefixlen": plen, "updated": updated}))
+
+
+if __name__ == "__main__":
+    main()

@@ -12,7 +12,7 @@ $script:HotspotAsTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() |
 
 function Wait-HotspotOperation($op) {
     $task = $script:HotspotAsTask.Invoke($null, @($op))
-    $null = $task.Wait(30000)
+    if (-not $task.Wait(30000)) { return $null }   # Windows did not answer in 30 s
     return $task.Result
 }
 

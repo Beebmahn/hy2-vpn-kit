@@ -5,7 +5,9 @@
 $dir = $PSScriptRoot
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) {
-    Start-Process powershell -Verb RunAs -Wait -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    # Wait for this window only (not for hysteria.exe it starts, which keeps running).
+    $p = Start-Process powershell -Verb RunAs -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    if ($p) { $p.WaitForExit() }
     exit
 }
 
@@ -21,6 +23,7 @@ if ($hotspotWasOn) {
 }
 
 Get-Process hysteria -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
+Remove-Item (Join-Path $dir 'active-config.txt') -ErrorAction SilentlyContinue
 
 if (Test-Path $backup) {
     $old = Get-Content $backup -Raw | ConvertFrom-Json

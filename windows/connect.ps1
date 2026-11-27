@@ -10,7 +10,9 @@ $dir = $PSScriptRoot
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) {
     # Windows asks "Do you want to allow this app to make changes?" - click Yes.
-    Start-Process powershell -Verb RunAs -Wait -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Config `"$Config`""
+    # Wait for this window only (not for hysteria.exe it starts, which keeps running).
+    $p = Start-Process powershell -Verb RunAs -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Config `"$Config`""
+    if ($p) { $p.WaitForExit() }
     exit
 }
 
@@ -65,6 +67,9 @@ if (Test-Path $backup) {
     Set-ItemProperty $reg ProxyEnable ([int]$old.ProxyEnable)
     Remove-Item $backup
 }
+
+# Remember which profile is connected (used by the Brutal speed and New IPv6 icons to reconnect it).
+Set-Content -Path (Join-Path $dir 'active-config.txt') -Value $Config -Encoding ascii
 
 $ip = & curl.exe -s --max-time 10 --noproxy '*' https://ifconfig.me
 Write-Host "Connected to the VPN (all traffic on this PC). Websites now see: $ip" -ForegroundColor Green

@@ -51,7 +51,7 @@ done
 . /etc/os-release
 [ "${ID:-}" = ubuntu ] || warn "tested on Ubuntu only; continuing on ${PRETTY_NAME:-unknown}"
 [ -e /etc/hysteria/config.yaml ] && [ $FORCE = 0 ] && die "Hysteria2 is already set up here (/etc/hysteria/config.yaml). Use --force to overwrite."
-for f in sbin/hysteria-hop4 sbin/hysteria-hop6 sbin/hysteria-v6-config sbin/vpn-qr hysteria/hysteria-server.service; do
+for f in sbin/hysteria-hop4 sbin/hysteria-hop6 sbin/hysteria-v6-config sbin/vpn-qr sbin/vpn-new-ipv6 hysteria/hysteria-server.service; do
   [ -f "$HERE/$f" ] || die "missing $HERE/$f - run install.sh from inside the unzipped server folder"
 done
 
@@ -104,7 +104,7 @@ PORT=$PORT
 HOP_FROM=$HOP_FROM
 HOP_TO=$HOP_TO
 EOF
-install -m 755 "$HERE/sbin/hysteria-hop4" "$HERE/sbin/hysteria-hop6" "$HERE/sbin/hysteria-v6-config" "$HERE/sbin/vpn-qr" /usr/local/sbin/
+install -m 755 "$HERE/sbin/hysteria-hop4" "$HERE/sbin/hysteria-hop6" "$HERE/sbin/hysteria-v6-config" "$HERE/sbin/vpn-qr" "$HERE/sbin/vpn-new-ipv6" /usr/local/sbin/
 install -m 644 "$HERE/network/99-hysteria.conf" /etc/sysctl.d/
 sysctl -q -p /etc/sysctl.d/99-hysteria.conf
 
@@ -279,6 +279,7 @@ echo
 echo "Scan this QR code in NekoBox / Hiddify (Android) or Shadowrocket (iPhone):"
 qrencode -t ansiutf8 -m 1 "$(cat "$OUT/hysteria2-link.txt")"
 echo "Show any QR code again later with:  vpn-qr   (vpn-qr list shows all profiles, e.g. vpn-qr ipv6, vpn-qr wireguard)"
+[ $WITH_IPV6 = 1 ] && echo "IPv6 backup address blocked? Get a fresh one with:  vpn-new-ipv6   (then rescan: vpn-qr ipv6)"
 echo "Windows: copy $OUT/hysteria2-link.txt to the PC and run setup.ps1 from the Windows package."
 [ $WITH_STATS = 1 ] && echo "Stats page: open an SSH tunnel (ssh -L 8088:127.0.0.1:8088 root@$IPV4) and browse http://localhost:8088"
 echo

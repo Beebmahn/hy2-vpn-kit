@@ -12,7 +12,8 @@ param(
     [string]$Link,          # hysteria2://... (asked for if left out)
     [string]$Ipv6Link,      # optional: the IPv6 backup link
     [int]$Down = 0,         # Brutal download speed in Mbit/s (0 = take it from the link, else 10)
-    [string]$SshHost        # optional: SSH login for the stats page, e.g. root@203.0.113.10
+    [string]$SshHost,       # optional: SSH login to the server, e.g. root@203.0.113.10 (stats page, New IPv6)
+    [string]$SshHostV6      # optional: same server over its MAIN IPv6, e.g. root@2001:db8::1 (used if IPv4 is blocked)
 )
 $ErrorActionPreference = 'Stop'
 $dir = $PSScriptRoot
@@ -110,7 +111,11 @@ if ($Ipv6Link) {
     Write-Step 'writing config-ipv6.yaml (IPv6 backup)'
     Save-Text (Join-Path $dir 'config-ipv6.yaml') (New-ClientConfig (ConvertFrom-HysteriaLink $Ipv6Link) $Down 'IPv6 BACKUP')
 }
-if ($SshHost) { Save-Text (Join-Path $dir 'settings.json') ((@{ sshHost = $SshHost } | ConvertTo-Json) + "`n") }
+if ($SshHost) {
+    $st = [ordered]@{ sshHost = $SshHost }
+    if ($SshHostV6) { $st.sshHostV6 = $SshHostV6 }
+    Save-Text (Join-Path $dir 'settings.json') (($st | ConvertTo-Json) + "`n")
+}
 
 # ---------------------------------------------------------------- downloads (checked)
 $tmp = Join-Path $env:TEMP ("vpn-kit-" + [guid]::NewGuid())
@@ -145,8 +150,10 @@ $icons = @(
     @{ n = 'VPN - Connect'; f = 'Connect VPN.bat'; i = 'shell32.dll,18' }
     @{ n = 'VPN - Disconnect'; f = 'Disconnect VPN.bat'; i = 'shell32.dll,27' }
     @{ n = 'VPN - Hotspot'; f = 'Hotspot.bat'; i = 'imageres.dll,25' }
+    @{ n = 'VPN - Brutal speed'; f = 'Brutal speed.bat'; i = 'imageres.dll,4' }
 )
 if ($Ipv6Link) { $icons += @{ n = 'VPN - Connect (IPv6 backup)'; f = 'Connect VPN (IPv6 backup).bat'; i = 'shell32.dll,18' } }
+if ($Ipv6Link -and ($SshHost -or (Test-Path (Join-Path $dir 'settings.json')))) { $icons += @{ n = 'VPN - New IPv6'; f = 'New IPv6.bat'; i = 'shell32.dll,238' } }
 if ($SshHost -or (Test-Path (Join-Path $dir 'settings.json'))) { $icons += @{ n = 'VPN - Stats'; f = 'Stats.bat'; i = 'imageres.dll,144' } }
 foreach ($s in $icons) {
     $l = $sh.CreateShortcut((Join-Path $desk "$($s.n).lnk"))
