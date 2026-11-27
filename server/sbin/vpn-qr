@@ -1,0 +1,32 @@
+#!/bin/sh
+# Shows a client profile as a QR code in the terminal, ready to scan with the phone app.
+#   vpn-qr              main Hysteria2 profile (IPv4)
+#   vpn-qr ipv6         Hysteria2 IPv6 backup profile
+#   vpn-qr wireguard    WireGuard phone profile (add "ipv6" for its IPv6 version)
+#   vpn-qr laptop       WireGuard laptop profile
+#   vpn-qr list         what is available
+#   vpn-qr ... --text   print the link/profile as text instead of a QR code
+# Anyone who scans one of these can use your server: show them only to people you trust.
+DIR=/root/vpn-clients
+[ "$(id -u)" = 0 ] || { echo "run as root (sudo vpn-qr ...)"; exit 1; }
+TEXT=0; ARGS=""
+for a in "$@"; do [ "$a" = "--text" ] && TEXT=1 || ARGS="$ARGS $a"; done
+set -- $ARGS
+case "$1 $2" in
+  " "|"hysteria "|"hysteria2 ") F=$DIR/hysteria2-link.txt ;;
+  "ipv6 "|"hysteria ipv6"|"hysteria2 ipv6") F=$DIR/hysteria2-ipv6-link.txt ;;
+  "wireguard "|"wg ") F=$DIR/wireguard-phone.conf ;;
+  "wireguard ipv6"|"wg ipv6") F=$DIR/wireguard-phone-ipv6.conf ;;
+  "laptop "|"wireguard laptop"|"wg laptop") F=$DIR/wireguard-laptop.conf ;;
+  "list "*)
+    echo "Profiles in $DIR:"
+    [ -f $DIR/hysteria2-link.txt ] && echo "  vpn-qr                 Hysteria2 (main)"
+    [ -f $DIR/hysteria2-ipv6-link.txt ] && echo "  vpn-qr ipv6            Hysteria2 IPv6 backup"
+    [ -f $DIR/wireguard-phone.conf ] && echo "  vpn-qr wireguard       WireGuard phone"
+    [ -f $DIR/wireguard-phone-ipv6.conf ] && echo "  vpn-qr wireguard ipv6  WireGuard phone, IPv6 backup"
+    [ -f $DIR/wireguard-laptop.conf ] && echo "  vpn-qr laptop          WireGuard laptop (import the .conf file on a PC)"
+    exit 0 ;;
+  *) sed -n '2,9p' "$0"; exit 2 ;;
+esac
+[ -f "$F" ] || { echo "not found: $F (was that option installed? try: vpn-qr list)"; exit 1; }
+if [ $TEXT = 1 ]; then cat "$F"; echo; else qrencode -t ansiutf8 -m 1 < "$F"; fi

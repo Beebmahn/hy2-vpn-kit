@@ -1,5 +1,5 @@
 [Unit]
-Description=Happie VPN analytics collector (counts data only; every 1 s with a device online, 30 s without)
+Description=hy2-vpn-kit analytics collector (counts data only; every 1 s with a device online, 30 s without)
 After=network-online.target hysteria-server.service wg-quick@wg0.service
 
 [Service]

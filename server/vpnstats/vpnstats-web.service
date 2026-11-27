@@ -1,5 +1,5 @@
 [Unit]
-Description=Happie VPN analytics page (127.0.0.1:8088 and 10.8.0.1:8088 only)
+Description=hy2-vpn-kit analytics page (127.0.0.1:8088 and 10.8.0.1:8088 only)
 After=network-online.target wg-quick@wg0.service
 
 [Service]

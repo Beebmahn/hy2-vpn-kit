@@ -1,4 +1,4 @@
-# Happie VPN
+# hy2-vpn-kit
 
 **A self-hosted VPN that keeps working on throttled, filtered networks.**
 One script sets up your own server; one script sets up Windows. Phones just scan a QR code.
@@ -21,7 +21,9 @@ through the laptop's **Wi-Fi hotspot**.
   - [1. Server](#1-server-5-minutes)
   - [2. Phones](#2-phones)
   - [3. Windows](#3-windows)
+- [Getting the QR code onto your phone](#getting-the-qr-code-onto-your-phone)
 - [Day-to-day use](#day-to-day-use)
+- [Sharing the VPN through your laptop's hotspot](#sharing-the-vpn-through-your-laptops-hotspot)
 - [Tuning Brutal](#tuning-brutal-speed)
 - [If your IP gets blocked](#if-your-ip-gets-blocked)
 - [Troubleshooting](#troubleshooting)
@@ -78,8 +80,8 @@ route (CN2 GIA / CMIN2) is fastest; Europe works too, just slower in the evening
 
 ```bash
 # on the server, as root
-curl -fsSLO https://github.com/Beebmahn/happie-vpn/releases/latest/download/happie-vpn-server.zip
-apt-get install -y unzip && unzip happie-vpn-server.zip && cd happie-vpn-server
+curl -fsSLO https://github.com/Beebmahn/hy2-vpn-kit/releases/latest/download/hy2-vpn-kit-server.zip
+apt-get install -y unzip && unzip hy2-vpn-kit-server.zip && cd hy2-vpn-kit-server
 bash install.sh --all            # or pick: --ipv6 --wireguard --stats ; --down 10 sets Brutal
 ```
 
@@ -88,7 +90,7 @@ The installer:
 - creates random passwords and a self-signed certificate (pinned by clients),
 - sets up the services, port hopping, bigger UDP buffers (important on lossy routes),
 - optionally the IPv6 backup address, WireGuard and the stats page,
-- prints a **QR code** and writes everything clients need to `/root/happie-vpn-clients/`.
+- prints a **QR code** and writes everything clients need to `/root/vpn-clients/`.
 
 It does not touch anything else on the server (existing websites/containers keep running).
 Open these in your provider's firewall if it has one: **UDP 8443, UDP 20000–50000, UDP 443** (WireGuard).
@@ -97,21 +99,23 @@ Open these in your provider's firewall if it has one: **UDP 8443, UDP 20000–50
 
 | Phone | App | How |
 |---|---|---|
-| Android | **NekoBox** (supports Brutal speed + port hopping) or **Hiddify** | `+` → *Scan QR code* → scan `hysteria2-qr.png` |
-| iPhone | **Shadowrocket** (needs a non-China App Store account) | scan icon (top left) → scan the QR |
+| Android | **NekoBox** (supports Brutal speed + port hopping) or **Hiddify** | `+` → *Scan QR code* |
+| iPhone | **Shadowrocket** (needs a non-China App Store account) | scan icon (top left) |
 
+Scan the QR code the installer printed (or show it again with `vpn-qr` — see
+[Getting the QR code onto your phone](#getting-the-qr-code-onto-your-phone)).
 Then set the profile's **Download (Mbps)** (Brutal) if the app shows it — see [Tuning](#tuning-brutal-speed).
-Add the **IPv6** QR (`hysteria2-ipv6-qr.png`) as a second profile for emergencies.
-WireGuard: scan `wireguard-phone-qr.png` in the official WireGuard app.
+Add the **IPv6** profile (`vpn-qr ipv6`) as a second profile for emergencies.
+WireGuard: `vpn-qr wireguard`, scanned in the official WireGuard app.
 
 ### 3. Windows
 
-1. Download **`happie-vpn-windows.zip`** from [Releases](../../releases/latest) and unzip it somewhere permanent
-   (for example `Documents\happie-vpn`).
+1. Download **`hy2-vpn-kit-windows.zip`** from [Releases](../../releases/latest) and unzip it somewhere permanent
+   (for example `Documents\hy2-vpn-kit`).
 2. Copy `hysteria2-link.txt` (and `hysteria2-ipv6-link.txt`) from the server to that folder.
 3. Right-click **Start** → *Terminal*, then:
    ```powershell
-   cd $HOME\Documents\happie-vpn
+   cd $HOME\Documents\hy2-vpn-kit
    powershell -ExecutionPolicy Bypass -File setup.ps1 -Link (Get-Content hysteria2-link.txt) -Ipv6Link (Get-Content hysteria2-ipv6-link.txt)
    ```
    Add `-SshHost root@YOUR_SERVER_IP` if you installed the stats page and log in to the server with an SSH key.
@@ -120,17 +124,45 @@ WireGuard: scan `wireguard-phone-qr.png` in the official WireGuard app.
 `setup.ps1` downloads Hysteria2 and the Wintun driver (both **checksum-verified**), writes
 `config.yaml`, and creates the icons. Delete the link files afterwards; they contain your passwords.
 
+## Getting the QR code onto your phone
+
+Every profile is a QR code (and a text link). Three ways to get it onto a phone:
+
+1. **Straight from the screen (easiest).** The installer prints the main QR code in your SSH window at
+   the end. Open the phone app's scanner and point it at the computer screen.
+2. **Any time later: `vpn-qr`.** Log in to the server over SSH and run:
+
+   | Command | Shows |
+   |---|---|
+   | `vpn-qr` | main Hysteria2 profile |
+   | `vpn-qr ipv6` | Hysteria2 IPv6 backup |
+   | `vpn-qr wireguard` | WireGuard phone profile (`vpn-qr wireguard ipv6` for its IPv6 version) |
+   | `vpn-qr list` | what's available |
+   | `vpn-qr --text` | the link as text instead of a QR (to copy/paste) |
+
+   If the QR code looks squashed, make the terminal window wider or the font smaller.
+3. **As image files.** Everything is also saved in `/root/vpn-clients/` (`*-qr.png`, `*-link.txt`,
+   WireGuard `.conf`). Copy them to your PC and open the PNG full-screen:
+   ```powershell
+   mkdir $HOME\Downloads\vpn-clients
+   scp "root@YOUR_SERVER_IP:/root/vpn-clients/*" $HOME\Downloads\vpn-clients\
+   ```
+
+> 🔒 A QR code is a password. Don't send it through chat apps (some scan or store what you send),
+> don't post screenshots, and delete the copies once your devices are set up. To give a friend
+> access, it's safer to install a second server than to share yours.
+
 ## Day-to-day use
 
 **Windows icons**
 
 | Icon | What it does |
 |---|---|
-| **Happie VPN - Connect** | Connects in TUN mode (Windows asks *Yes* — admin rights are needed for the virtual card). If the hotspot is on, moves it onto the VPN. Refuses to run while another VPN (TAP adapter) is connected. |
-| **Happie VPN - Hotspot** | Turns Mobile Hotspot on *through the VPN* (connects first if needed). Devices need no settings. |
-| **Happie VPN - Disconnect** | Moves the hotspot back to normal Wi-Fi, then stops the VPN. |
-| **Happie VPN - Connect (IPv6 backup)** | Same as Connect, through the IPv6 backup address. |
-| **Happie VPN - Stats** | Opens the stats page through an SSH tunnel. |
+| **VPN - Connect** | Connects in TUN mode (Windows asks *Yes* — admin rights are needed for the virtual card). If the hotspot is on, moves it onto the VPN. Refuses to run while another VPN (TAP adapter) is connected. |
+| **VPN - Hotspot** | Turns Mobile Hotspot on *through the VPN* (connects first if needed). Devices need no settings. |
+| **VPN - Disconnect** | Moves the hotspot back to normal Wi-Fi, then stops the VPN. |
+| **VPN - Connect (IPv6 backup)** | Same as Connect, through the IPv6 backup address. |
+| **VPN - Stats** | Opens the stats page through an SSH tunnel. |
 
 What to expect:
 - The VPN does **not** start by itself after a reboot — click Connect.
@@ -143,6 +175,48 @@ What to expect:
 `ssh -L 8088:127.0.0.1:8088 root@YOUR_SERVER_IP` and open <http://localhost:8088>. Phones on the
 WireGuard profile can open <http://10.8.0.1:8088>. It refreshes every second while a device is
 connected and stops refreshing when none is (⟳ refreshes manually).
+
+## Sharing the VPN through your laptop's hotspot
+
+Want your phone, a tablet or a TV to use the VPN without installing anything? Let them join your
+Windows laptop's **Mobile hotspot** while the laptop is connected. This took some figuring out, so
+here is what happens and why.
+
+**The problem.** A normal Windows hotspot shares your *normal* internet connection. Devices on it go
+straight out through your local provider — even while the laptop itself is on the VPN — so they show a
+local IP address and blocked sites stay blocked.
+
+**What doesn't work: Internet Connection Sharing.** The classic fix for other VPNs is to "share" the
+VPN network card (adapter properties → *Sharing*). Windows refuses to do that for this kind of virtual
+card (error `0x80040201`), and a half-applied attempt can leave the hotspot handing out dead
+`169.254.x.x` addresses — devices join but get no internet. If that ever happens to you, turn Mobile
+hotspot **off and on** once; it rebuilds its own sharing. These scripts never use that method.
+
+**What works: starting the hotspot *from* the VPN card.** Windows' Mobile hotspot can share any
+connection that has internet access, and while you're connected the VPN card (`hytun`) counts as one.
+The scripts call Windows' own hotspot API (the *tethering manager*) for the `hytun` connection
+instead of for your Wi-Fi:
+
+| You click | What happens |
+|---|---|
+| **VPN - Hotspot** | Connects the VPN if needed, then starts (or restarts) the hotspot **from `hytun`**. |
+| **VPN - Connect** | If the hotspot is already on, restarts it from `hytun` — the card is new after every Connect, so this is needed each time. |
+| **VPN - Disconnect** | First moves the hotspot back to your **normal Wi-Fi** (devices keep internet, now without the VPN), then stops the VPN. |
+
+If sharing from `hytun` ever fails, the scripts fall back to normal Wi-Fi and say so, so devices
+never end up with no internet at all.
+
+**Things to know**
+- **Turn mobile data off on hotspot devices.** Phones quietly use mobile data when they think the Wi-Fi
+  is slow (iPhone: *Wi-Fi Assist*). If whatismyip.com shows a local mobile address instead of your
+  server, that's what happened.
+- **Check it:** on a hotspot device open whatismyip.com — it should show your **server's** address.
+- Devices drop for a few seconds whenever the hotspot is moved between VPN and Wi-Fi; they rejoin by themselves.
+- All hotspot devices share the laptop's **one** VPN connection, including its Brutal speed — raise
+  `down:` in `config.yaml` if several devices are busy at once.
+- Every app on the devices goes through the VPN (games included) — no proxy settings needed.
+- Your laptop's Wi-Fi card must support Mobile hotspot while connected to Wi-Fi (most do; *Settings →
+  Network & internet → Mobile hotspot* shows whether it's available).
 
 ## Tuning Brutal speed
 
@@ -208,11 +282,12 @@ Signs: Hysteria2 *and* WireGuard stop at the same time while the server works fr
 | `/etc/hysteria/server.crt`, `server.key` | certificate (10 years) |
 | `/etc/vpnstats/env`, `vpn-ipv6`, `hysteria-secret` | installer settings, IPv6 backup address, stats key |
 | `/usr/local/sbin/hysteria-hop4`, `hysteria-hop6`, `hysteria-v6-config` | port hopping and IPv6 helpers |
+| `/usr/local/sbin/vpn-qr` | shows a client profile as a QR code (`vpn-qr list`) |
 | `/etc/systemd/system/hysteria-server*.service`, `vpn-ipv6-src.service`, `vpnstats-*.service` | services |
 | `/etc/netplan/60-vpn-ipv6.yaml` | keeps the IPv6 backup address after reboots |
 | `/etc/wireguard/wg0.conf` | WireGuard |
 | `/usr/local/lib/vpnstats/`, `/var/lib/vpnstats/` | stats code and data |
-| `/root/happie-vpn-clients/` | client links, QR codes, WireGuard profiles (**private**) |
+| `/root/vpn-clients/` | client links, QR codes, WireGuard profiles (**private**) |
 
 **This repository**
 

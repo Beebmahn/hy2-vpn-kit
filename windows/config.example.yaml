@@ -1,5 +1,5 @@
 # Example only - setup.ps1 writes the real config.yaml from your hysteria2:// link.
-# Happie VPN (Hysteria2) for this PC. Contains passwords: keep private.
+# hy2-vpn-kit (Hysteria2) for this PC. Contains passwords: keep private.
 server: 203.0.113.10:20000-50000          # your server; the port range = port hopping
 auth: CHANGE_ME
 
@@ -9,7 +9,7 @@ obfs:
     password: CHANGE_ME
 
 tls:
-  sni: happie-vpn
+  sni: vpn
   insecure: true                          # self-signed certificate...
   pinSHA256: AA:BB:CC:...                 # ...so it is pinned to this exact fingerprint
 

@@ -1,4 +1,4 @@
-# Happie VPN - helpers for Windows Mobile hotspot (dot-sourced by connect/disconnect/hotspot).
+# VPN - helpers for Windows Mobile hotspot (dot-sourced by connect/disconnect/hotspot).
 # Works through the hotspot's own API (the tethering manager), choosing which connection it
 # shares: "hytun" = through the VPN, Wi-Fi = normal internet. The older Internet Connection
 # Sharing method is NOT used: on this laptop it fails (0x80040201) and breaks the hotspot.

@@ -1,4 +1,4 @@
-# Happie VPN - Windows setup.
+# VPN - Windows setup.
 # Turns the hysteria2:// link from the server installer into a ready-to-use VPN on this PC:
 #   1. downloads Hysteria2 and the Wintun driver, and checks their checksums
 #   2. writes config.yaml (and config-ipv6.yaml if you give the IPv6 link)
@@ -50,7 +50,7 @@ function New-ClientConfig($p, [int]$down, [string]$title) {
     if (-not ($ip -as [ipaddress])) { $ip = ([System.Net.Dns]::GetHostAddresses($hostOnly) | Select-Object -First 1).IPAddressToString }
     $exclude = if (([ipaddress]$ip).AddressFamily -eq 'InterNetworkV6') { "    ipv6Exclude: [`"$ip/128`"]" } else { "    ipv4Exclude: [$ip/32]" }
     $lines = @(
-        "# Happie VPN (Hysteria2) for this PC - $title. Contains passwords: keep private."
+        "# hy2-vpn-kit (Hysteria2) for this PC - $title. Contains passwords: keep private."
         "# Ports in the range = port hopping; the server forwards them all to Hysteria2."
         "server: $server"
         "auth: $($p.Auth)"
@@ -61,7 +61,7 @@ function New-ClientConfig($p, [int]$down, [string]$title) {
         "    password: $($p.Query['obfs-password'])"
         ""
         "tls:"
-        "  sni: $(if ($p.Query['sni']) { $p.Query['sni'] } else { 'happie-vpn' })"
+        "  sni: $(if ($p.Query['sni']) { $p.Query['sni'] } else { 'vpn' })"
         "  insecure: $(if ($p.Query['insecure'] -eq '1') { 'true' } else { 'false' })"
     )
     if ($p.Query['pinSHA256']) { $lines += "  pinSHA256: $($p.Query['pinSHA256'])" }
@@ -113,7 +113,7 @@ if ($Ipv6Link) {
 if ($SshHost) { Save-Text (Join-Path $dir 'settings.json') ((@{ sshHost = $SshHost } | ConvertTo-Json) + "`n") }
 
 # ---------------------------------------------------------------- downloads (checked)
-$tmp = Join-Path $env:TEMP ("happie-vpn-" + [guid]::NewGuid())
+$tmp = Join-Path $env:TEMP ("vpn-kit-" + [guid]::NewGuid())
 New-Item -ItemType Directory $tmp | Out-Null
 try {
     if (-not (Test-Path (Join-Path $dir 'hysteria.exe'))) {
@@ -142,12 +142,12 @@ Write-Step 'creating desktop icons'
 $sh = New-Object -ComObject WScript.Shell
 $desk = [Environment]::GetFolderPath('Desktop')
 $icons = @(
-    @{ n = 'Happie VPN - Connect'; f = 'Connect VPN.bat'; i = 'shell32.dll,18' }
-    @{ n = 'Happie VPN - Disconnect'; f = 'Disconnect VPN.bat'; i = 'shell32.dll,27' }
-    @{ n = 'Happie VPN - Hotspot'; f = 'Hotspot.bat'; i = 'imageres.dll,25' }
+    @{ n = 'VPN - Connect'; f = 'Connect VPN.bat'; i = 'shell32.dll,18' }
+    @{ n = 'VPN - Disconnect'; f = 'Disconnect VPN.bat'; i = 'shell32.dll,27' }
+    @{ n = 'VPN - Hotspot'; f = 'Hotspot.bat'; i = 'imageres.dll,25' }
 )
-if ($Ipv6Link) { $icons += @{ n = 'Happie VPN - Connect (IPv6 backup)'; f = 'Connect VPN (IPv6 backup).bat'; i = 'shell32.dll,18' } }
-if ($SshHost -or (Test-Path (Join-Path $dir 'settings.json'))) { $icons += @{ n = 'Happie VPN - Stats'; f = 'Stats.bat'; i = 'imageres.dll,144' } }
+if ($Ipv6Link) { $icons += @{ n = 'VPN - Connect (IPv6 backup)'; f = 'Connect VPN (IPv6 backup).bat'; i = 'shell32.dll,18' } }
+if ($SshHost -or (Test-Path (Join-Path $dir 'settings.json'))) { $icons += @{ n = 'VPN - Stats'; f = 'Stats.bat'; i = 'imageres.dll,144' } }
 foreach ($s in $icons) {
     $l = $sh.CreateShortcut((Join-Path $desk "$($s.n).lnk"))
     $l.TargetPath = Join-Path $dir $s.f
@@ -157,5 +157,5 @@ foreach ($s in $icons) {
     Write-Host "   $($s.n)"
 }
 Write-Host ''
-Write-Host 'Done. Click "Happie VPN - Connect" and answer Yes to the Windows prompt.' -ForegroundColor Green
+Write-Host 'Done. Click "VPN - Connect" and answer Yes to the Windows prompt.' -ForegroundColor Green
 Write-Host 'Close any other VPN app first (two VPNs at once fight over your traffic).'

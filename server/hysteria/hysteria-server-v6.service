@@ -1,5 +1,5 @@
 [Unit]
-Description=Hysteria2 server, IPv6 backup address only (Happie VPN)
+Description=Hysteria2 server, IPv6 backup address only (hy2-vpn-kit)
 After=network-online.target vpn-ipv6-src.service
 Wants=network-online.target
 

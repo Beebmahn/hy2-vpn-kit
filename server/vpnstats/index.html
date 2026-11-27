@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Happie VPN Stats</title>
+<title>VPN Stats</title>
 <style>
 :root{--page:#FAF7F2;--card:#fff;--line:#EBE5DC;--ink:#1d1424;--muted:#6B5F75;--purple:#3D244C;--accent:#6B3F86;--lav:#EDE4F5;--track:#F1ECE4;--down:#6B3F86;--up:#C9A9E0;--srv:#B9AFA3;--ok:#2E7D4F;--okbg:#E3F2E8;--bad:#C62828;--badbg:#FCEBEA;--warn:#8A5A00;--warnbg:#FFF1D6}
 *{box-sizing:border-box}
@@ -52,7 +52,7 @@ footer{margin-top:22px;font-size:12px;color:var(--muted)}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style></head><body>
 <div class="wrap">
-<header><h1>Happie VPN</h1><span class="upd"><span class="dot" id="dot"></span><span id="upd">Loading…</span></span>
+<header><h1>VPN</h1><span class="upd"><span class="dot" id="dot"></span><span id="upd">Loading…</span></span>
 <button class="refresh" id="refresh" type="button" aria-label="Refresh now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span id="refresh-t">Refresh</span></button></header>
 <div class="err" id="err"></div>
 
@@ -69,7 +69,7 @@ footer{margin-top:22px;font-size:12px;color:var(--muted)}
 </section>
 
 <section><h3>Last 30 days</h3>
-<div class="card"><div class="legend"><span style="--c:var(--down)">Download</span><span style="--c:var(--up)">Upload</span><span style="--c:var(--srv)">Whole server out (incl. Happie app)</span></div><div id="days"></div></div>
+<div class="card"><div class="legend"><span style="--c:var(--down)">Download</span><span style="--c:var(--up)">Upload</span><span style="--c:var(--srv)">Whole server out (everything on the server)</span></div><div id="days"></div></div>
 </section>
 
 <section><h3>Last 24 hours</h3>
@@ -98,7 +98,7 @@ footer{margin-top:22px;font-size:12px;color:var(--muted)}
 <section class="grid two">
  <div class="card"><h2>Recent Hysteria2 connects</h2><ul class="list" id="recent"></ul></div>
  <div class="card"><h2>Who pays for the data</h2>
-  <p class="note" style="margin:0 0 6px"><b>Server:</b> most VPS plans include a monthly traffic allowance in the fixed price (no charge per GB). Check your provider's limit and set TRAFFIC_ALLOWANCE_TB in this page. The VPN shares this bandwidth with the Happie app.</p>
+  <p class="note" style="margin:0 0 6px"><b>Server:</b> most VPS plans include a monthly traffic allowance in the fixed price (no charge per GB). Check your provider's limit and set TRAFFIC_ALLOWANCE_TB in this page. The VPN shares this bandwidth with anything else the server hosts.</p>
   <p class="note" style="margin:0"><b>Your devices:</b> your own mobile or home plan counts everything the device sends and receives, VPN or not, plus a few percent for encryption and Brutal re-sends.</p>
  </div>
 </section>

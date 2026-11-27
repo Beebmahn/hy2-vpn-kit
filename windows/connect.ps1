@@ -1,4 +1,4 @@
-# Happie VPN (Hysteria2) - connect this PC in TUN mode.
+# hy2-vpn-kit (Hysteria2) - connect this PC in TUN mode.
 # Starts Hysteria2 as administrator; its virtual card "hytun" then carries ALL of this PC's
 # traffic (no proxy setting needed). If Mobile hotspot is on, it is moved onto the VPN.
 # Disconnect VPN.bat undoes everything.
@@ -51,7 +51,7 @@ foreach ($i in 1..40) {
 }
 if (-not $ok) {
     Get-Process hysteria -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
-    Write-Host 'Could not connect to the Happie VPN. Details are in hysteria.log.' -ForegroundColor Red
+    Write-Host 'Could not connect to the VPN. Details are in hysteria.log.' -ForegroundColor Red
     Start-Sleep 8; exit 1
 }
 
@@ -67,10 +67,10 @@ if (Test-Path $backup) {
 }
 
 $ip = & curl.exe -s --max-time 10 --noproxy '*' https://ifconfig.me
-Write-Host "Connected to the Happie VPN (all traffic on this PC). Websites now see: $ip" -ForegroundColor Green
+Write-Host "Connected to the VPN (all traffic on this PC). Websites now see: $ip" -ForegroundColor Green
 
 # If Mobile hotspot is on, move it onto the VPN (the hytun card is new after every Connect).
 . (Join-Path $dir 'hotspot-lib.ps1')
 if (Test-HotspotOn) { $null = Set-HotspotThroughVpn }
-else { Write-Host 'Hotspot is off. To share the VPN, click "Happie VPN - Hotspot".' }
+else { Write-Host 'Hotspot is off. To share the VPN, click "VPN - Hotspot".' }
 Start-Sleep 5

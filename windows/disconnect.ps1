@@ -1,4 +1,4 @@
-# Happie VPN (Hysteria2) - disconnect this PC (TUN mode).
+# hy2-vpn-kit (Hysteria2) - disconnect this PC (TUN mode).
 # If Mobile hotspot is on, moves it back to the normal Wi-Fi first (devices keep internet,
 # without the VPN). Then stops Hysteria2, which removes the hytun card, and puts back any old
 # proxy setting.
@@ -27,5 +27,5 @@ if (Test-Path $backup) {
     Set-ItemProperty $reg ProxyEnable ([int]$old.ProxyEnable)
     Remove-Item $backup
 }
-Write-Host 'Disconnected from the Happie VPN.' -ForegroundColor Yellow
+Write-Host 'Disconnected from the VPN.' -ForegroundColor Yellow
 Start-Sleep 5

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Happie VPN - server installer (Ubuntu 22.04 / 24.04, run as root).
+# VPN - server installer (Ubuntu 22.04 / 24.04, run as root).
 #
 #   sudo bash install.sh --all            # Hysteria2 + IPv6 backup + WireGuard + stats page
 #   sudo bash install.sh                  # Hysteria2 only
@@ -15,7 +15,7 @@
 #   --port N      Hysteria2 port (default 8443); port hopping uses UDP 20000-50000
 #   --force       install even if /etc/hysteria/config.yaml already exists (overwrites it)
 #
-# At the end, client links, QR codes and a ready Windows config are in /root/happie-vpn-clients/.
+# At the end, client links, QR codes and a ready Windows config are in /root/vpn-clients/.
 # Nothing in that folder should ever be shared: anyone with a link can use your server.
 set -euo pipefail
 
@@ -24,7 +24,7 @@ HY_REPO="apernet/hysteria"          # official Hysteria2 repository (GitHub redi
 PORT=8443; HOP_FROM=20000; HOP_TO=50000; DOWN=10
 WITH_IPV6=0; WITH_WG=0; WITH_STATS=0; FORCE=0
 HERE="$(cd "$(dirname "$0")" && pwd)"
-OUT=/root/happie-vpn-clients
+OUT=/root/vpn-clients
 
 say()  { printf '\033[1;35m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
@@ -51,7 +51,7 @@ done
 . /etc/os-release
 [ "${ID:-}" = ubuntu ] || warn "tested on Ubuntu only; continuing on ${PRETTY_NAME:-unknown}"
 [ -e /etc/hysteria/config.yaml ] && [ $FORCE = 0 ] && die "Hysteria2 is already set up here (/etc/hysteria/config.yaml). Use --force to overwrite."
-for f in sbin/hysteria-hop4 sbin/hysteria-hop6 sbin/hysteria-v6-config hysteria/hysteria-server.service; do
+for f in sbin/hysteria-hop4 sbin/hysteria-hop6 sbin/hysteria-v6-config sbin/vpn-qr hysteria/hysteria-server.service; do
   [ -f "$HERE/$f" ] || die "missing $HERE/$f - run install.sh from inside the unzipped server folder"
 done
 
@@ -98,13 +98,13 @@ id hysteria >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sb
 install -d -m 750 -o root -g hysteria /etc/hysteria
 install -d -m 700 /etc/vpnstats "$OUT"
 cat > /etc/vpnstats/env <<EOF
-# Happie VPN settings used by the helper scripts (written by install.sh)
+# hy2-vpn-kit settings used by the helper scripts (written by install.sh)
 WAN=$WAN
 PORT=$PORT
 HOP_FROM=$HOP_FROM
 HOP_TO=$HOP_TO
 EOF
-install -m 755 "$HERE/sbin/hysteria-hop4" "$HERE/sbin/hysteria-hop6" "$HERE/sbin/hysteria-v6-config" /usr/local/sbin/
+install -m 755 "$HERE/sbin/hysteria-hop4" "$HERE/sbin/hysteria-hop6" "$HERE/sbin/hysteria-v6-config" "$HERE/sbin/vpn-qr" /usr/local/sbin/
 install -m 644 "$HERE/network/99-hysteria.conf" /etc/sysctl.d/
 sysctl -q -p /etc/sysctl.d/99-hysteria.conf
 
@@ -113,11 +113,11 @@ say "creating certificate and passwords"
 umask 027
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
   -keyout /etc/hysteria/server.key -out /etc/hysteria/server.crt \
-  -subj "/CN=happie-vpn" -addext "subjectAltName=DNS:happie-vpn" 2>/dev/null
+  -subj "/CN=vpn" -addext "subjectAltName=DNS:vpn" 2>/dev/null
 AUTH=$(openssl rand -hex 16); OBFS=$(openssl rand -hex 16); SECRET=$(openssl rand -hex 16)
 PIN=$(openssl x509 -in /etc/hysteria/server.crt -noout -fingerprint -sha256 | cut -d= -f2)
 cat > /etc/hysteria/config.yaml <<EOF
-# Happie VPN - Hysteria2 server (IPv4). Written by install.sh.
+# VPN - Hysteria2 server (IPv4). Written by install.sh.
 listen: 0.0.0.0:$PORT
 
 tls:
@@ -160,7 +160,7 @@ if [ $WITH_IPV6 = 1 ]; then
     if [ -d /etc/netplan ]; then
       MAC=$(cat "/sys/class/net/$WAN/address")
       cat > /etc/netplan/60-vpn-ipv6.yaml <<EOF
-# Extra IPv6 address used only by the Happie VPN (written by install.sh).
+# Extra IPv6 address used only by the VPN (written by install.sh).
 network:
   version: 2
   ethernets:
@@ -253,14 +253,14 @@ sleep 2
 
 # ---------------------------------------------------------------- client links
 link() {  # link HOST NAME
-  printf 'hysteria2://%s@%s:%s/?mport=%s-%s&obfs=salamander&obfs-password=%s&sni=happie-vpn&insecure=1&pinSHA256=%s&downmbps=%s#%s' \
+  printf 'hysteria2://%s@%s:%s/?mport=%s-%s&obfs=salamander&obfs-password=%s&sni=vpn&insecure=1&pinSHA256=%s&downmbps=%s#%s' \
     "$AUTH" "$1" "$PORT" "$HOP_FROM" "$HOP_TO" "$OBFS" "$PIN" "$DOWN" "$2"
 }
 umask 077
-link "$IPV4" "Happie-Hysteria2" > "$OUT/hysteria2-link.txt"
+link "$IPV4" "Hysteria2" > "$OUT/hysteria2-link.txt"
 qrencode -t png -s 8 -m 2 -o "$OUT/hysteria2-qr.png" "$(cat "$OUT/hysteria2-link.txt")"
 if [ -n "$VPN6" ] && [ $WITH_IPV6 = 1 ]; then
-  link "[$VPN6]" "Happie-Hysteria2-IPv6" > "$OUT/hysteria2-ipv6-link.txt"
+  link "[$VPN6]" "Hysteria2-IPv6" > "$OUT/hysteria2-ipv6-link.txt"
   qrencode -t png -s 8 -m 2 -o "$OUT/hysteria2-ipv6-qr.png" "$(cat "$OUT/hysteria2-ipv6-link.txt")"
 fi
 echo "Created by install.sh on $(date -u '+%Y-%m-%d %H:%M UTC'). Keep these files private." > "$OUT/README.txt"
@@ -278,6 +278,7 @@ ls -1 "$OUT" | sed 's/^/     /'
 echo
 echo "Scan this QR code in NekoBox / Hiddify (Android) or Shadowrocket (iPhone):"
 qrencode -t ansiutf8 -m 1 "$(cat "$OUT/hysteria2-link.txt")"
+echo "Show any QR code again later with:  vpn-qr   (vpn-qr list shows all profiles, e.g. vpn-qr ipv6, vpn-qr wireguard)"
 echo "Windows: copy $OUT/hysteria2-link.txt to the PC and run setup.ps1 from the Windows package."
 [ $WITH_STATS = 1 ] && echo "Stats page: open an SSH tunnel (ssh -L 8088:127.0.0.1:8088 root@$IPV4) and browse http://localhost:8088"
 echo

@@ -1,4 +1,4 @@
-# Happie VPN Stats - opens the analytics page.
+# VPN Stats - opens the analytics page.
 # The page only listens on the server's private address, so this opens a secure SSH
 # link (localhost:8088 -> server's 127.0.0.1:8088) and then opens the page in the browser.
 # The SSH login to use comes from settings.json ("sshHost"), for example "root@203.0.113.10"

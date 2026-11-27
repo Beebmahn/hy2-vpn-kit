@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Happie VPN analytics page. Serves only the page and its data file, on private
+"""hy2-vpn-kit analytics page. Serves only the page and its data file, on private
 addresses only: 127.0.0.1 (reached from the PC through SSH) and 10.8.0.1 (WireGuard)."""
 import http.server
 import sys

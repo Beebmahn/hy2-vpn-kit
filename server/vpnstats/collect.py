@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Happie VPN analytics collector: one always-running program (vpnstats-collect.service).
+"""hy2-vpn-kit analytics collector: one always-running program (vpnstats-collect.service).
 
 While a device is online it measures every second; with nothing online, every 30 seconds.
 Counts data per VPN/device into hourly buckets (UTC hours, kept 45 days) plus all-time

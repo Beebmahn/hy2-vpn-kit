@@ -1,4 +1,4 @@
-# Happie VPN - turn on Mobile hotspot THROUGH the VPN in one click.
+# VPN - turn on Mobile hotspot THROUGH the VPN in one click.
 # Connects the VPN first if needed (Windows asks "Yes" for that), then starts the hotspot
 # sharing the VPN card "hytun". Falls back to the normal Wi-Fi if that fails.
 $dir = $PSScriptRoot
