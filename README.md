@@ -220,6 +220,13 @@ never end up with no internet at all.
 - All hotspot devices share the laptop's **one** VPN connection, including its Brutal speed — raise
   `down:` in `config.yaml` if several devices are busy at once.
 - Every app on the devices goes through the VPN (games included) — no proxy settings needed.
+- **Packet size (MTU) must be 1400, not 1500.** At 1500, full-size packets from hotspot devices are
+  silently dropped on their extra trip through the VPN card: connections hang ("did not properly respond")
+  or get reset, and video crawls at a few Mbit/s while the laptop itself is fine. `setup.ps1` writes
+  `mtu: 1400`; older configs should change `tun: mtu:` to 1400 and reconnect.
+- **Use the 5 GHz band** for the hotspot if your laptop is on 5 GHz Wi-Fi (*Settings → Mobile hotspot →
+  Edit → Network band*). With the router on 5 GHz and the hotspot on 2.4 GHz, the single Wi-Fi radio keeps
+  switching bands and hotspot devices crawl.
 - Your laptop's Wi-Fi card must support Mobile hotspot while connected to Wi-Fi (most do; *Settings →
   Network & internet → Mobile hotspot* shows whether it's available).
 
@@ -265,6 +272,7 @@ Signs: Hysteria2 *and* WireGuard stop at the same time while the server works fr
 | Hiddify shows `"tx": 0` in the server log | Hiddify doesn't send Brutal speed. Use NekoBox (Android) or Shadowrocket (iPhone). |
 | IPv6 backup fails on Windows with *"unreachable network"* | Another VPN app switched IPv6 off on your Wi-Fi card (commercial "accelerators" do this to stop leaks). Quit it completely; *Connect* turns IPv6 back on automatically. |
 | Two VPNs at once | Don't. They split your traffic (one takes `0.0.0.0/1`, the other `128.0.0.0/1`). *Connect* refuses while a TAP-based VPN is up. |
+| Hotspot devices are slow (laptop is fine) | Set `tun: mtu: 1400` (not 1500) and the hotspot band to 5 GHz — see [hotspot sharing](#sharing-the-vpn-through-your-laptops-hotspot). |
 | Hotspot devices show your local IP | Their mobile data is on, or the hotspot was started before Connect — click *Hotspot*. |
 | Blocked sites resolve to strange addresses | That's DNS poisoning outside the tunnel. In TUN mode DNS goes through the VPN; on phones set the app's *Remote DNS* (e.g. `https://1.1.1.1/dns-query`). |
 | *Connect* says "Could not connect" | Read `hysteria.log` in the Windows folder. Check the server: `systemctl status hysteria-server` and that UDP 8443/20000-50000 are open. |

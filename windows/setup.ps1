@@ -86,7 +86,7 @@ function New-ClientConfig($p, [int]$down, [string]$title) {
         "# TUN mode: a virtual network card `"hytun`" carries ALL of this PC's traffic."
         "tun:"
         "  name: hytun"
-        "  mtu: 1500"
+        "  mtu: 1400   # not 1500: full-size packets get dropped on the hotspot path"
         "  timeout: 5m"
         "  address:"
         "    ipv4: 100.100.100.101/30"
